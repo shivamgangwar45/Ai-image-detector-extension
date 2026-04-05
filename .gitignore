@@ -1,0 +1,9 @@
+backend_api/dataset/
+backend_api/models/
+backend_api/temp_uploads/
+backend_api/venv/
+*.pth
+*.pkl
+*.jpg
+*.jpeg
+*.png

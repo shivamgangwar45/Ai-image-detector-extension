@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+numpy
+pillow
+requests
+scikit-learn
+joblib
+opencv-python
+python-multipart

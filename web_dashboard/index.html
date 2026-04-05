@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tech Titans | AI Detector App</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --primary: #3b82f6; 
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+        }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .app-container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .header h1 { margin: 0; color: var(--primary); font-size: 26px; }
+        .header p { color: #94a3b8; font-size: 14px; margin-bottom: 25px; }
+        
+        .tabs { display: flex; margin-bottom: 20px; background: #0f172a; border-radius: 10px; overflow: hidden; }
+        .tab { flex: 1; padding: 12px; cursor: pointer; transition: 0.3s; font-weight: bold; color: #64748b; font-size: 14px;}
+        .tab.active { background: var(--primary); color: white; }
+        
+        .input-group { display: none; margin-bottom: 20px; }
+        .input-group.active { display: block; animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        input[type="text"] {
+            width: 100%; padding: 14px; border-radius: 10px;
+            border: 1px solid #334155; background: #0f172a; color: white; box-sizing: border-box;
+            margin-bottom: 15px;
+        }
+        input[type="file"] { 
+            width: 100%; padding: 30px 10px; text-align: center; 
+            border: 2px dashed #3b82f6; border-radius: 10px; cursor: pointer;
+            margin-bottom: 15px; box-sizing: border-box; background: rgba(59, 130, 246, 0.05);
+        }
+        
+        button {
+            width: 100%; padding: 15px; background: var(--primary); border: none;
+            border-radius: 10px; color: white; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.3s;
+        }
+        button:hover { background: #2563eb; transform: translateY(-2px); }
+        
+        #resultBox { margin-top: 25px; padding: 20px; border-radius: 12px; font-weight: bold; display: none; }
+        .real { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid #22c55e; }
+        .fake { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid #ef4444; }
+        .suspicious { background: rgba(234, 179, 8, 0.15); color: #facc15; border: 1px solid #eab308; }
+        
+        .score-text { font-size: 13px; margin-top: 8px; opacity: 0.8; font-weight: normal; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <h1>🛡️ Tech Titans</h1>
+            <p>AI Deepfake Scanner</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('url')">🌐 URL Link</div>
+            <div class="tab" onclick="switchTab('upload')">📸 Upload Photo</div>
+        </div>
+
+        <div id="urlSection" class="input-group active">
+            <input type="text" id="urlInput" placeholder="Paste image link here...">
+            <button type="button" onclick="scanURL()">Analyze Image</button>
+        </div>
+
+        <div id="uploadSection" class="input-group">
+            <input type="file" id="fileInput" accept="image/png, image/jpeg, image/webp">
+            <button type="button" onclick="uploadFile()">Scan Local File</button>
+        </div>
+
+        <div id="resultBox">
+            <div id="statusText" style="font-size: 22px;"></div>
+            <div id="detailsText" class="score-text"></div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.input-group').forEach(c => c.classList.remove('active'));
+            document.getElementById('resultBox').style.display = "none";
+            
+            if(tab === 'url') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('urlSection').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('uploadSection').classList.add('active');
+            }
+        }
+
+        function showResult(data) {
+            const box = document.getElementById('resultBox');
+            box.style.display = "block";
+            document.getElementById('statusText').innerText = data.status;
+            document.getElementById('detailsText').innerText = `Confidence: ${(data.score * 100).toFixed(1)}% | ${data.details}`;
+            
+            if(data.status.includes("AI")) box.className = "fake";
+            else if(data.status.includes("REAL")) box.className = "real";
+            else box.className = "suspicious";
+        }
+
+        async function scanURL() {
+            const url = document.getElementById('urlInput').value;
+            if(!url) return alert("Please enter a URL");
+            document.getElementById('statusText').innerText = "⏳ Scanning...";
+            document.getElementById('resultBox').style.display = "block";
+            document.getElementById('resultBox').className = "";
+
+            try {
+                const res = await fetch("http://127.0.0.1:8000/detect", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                });
+                showResult(await res.json());
+            } catch (e) {
+                alert("Server Error! Python Backend chal raha hai?");
+            }
+        }
+
+        async function uploadFile() {
+            const fileItem = document.getElementById('fileInput').files[0];
+            if(!fileItem) return alert("Please select an image first!");
+            document.getElementById('statusText').innerText = "⏳ Extracting Pixels...";
+            document.getElementById('resultBox').style.display = "block";
+            document.getElementById('resultBox').className = "";
+
+            const formData = new FormData();
+            formData.append("file", fileItem);
+
+            try {
+                const res = await fetch("http://127.0.0.1:8000/upload", {
+                    method: 'POST',
+                    body: formData
+                });
+                showResult(await res.json());
+            } catch (e) {
+                alert("Server Error! Python Backend chal raha hai?");
+            }
+        }
+
+        // Auto-catch links shared from Instagram/Facebook
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const sharedUrl = params.get('url') || params.get('text'); // Instagram usually sends link in 'text'
+            
+            if (sharedUrl) {
+                // Tab switch karke auto-paste aur scan
+                switchTab('url');
+                document.getElementById('urlInput').value = sharedUrl;
+                scanURL();
+            }
+        });
+    </script>
+</body>
+</html>
